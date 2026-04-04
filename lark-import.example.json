@@ -1,0 +1,9 @@
+{
+  "target_open_id": "ou_xxxx",
+  "chats": [
+    {"id": "oc_xxxx", "name": "工作群"},
+    {"id": "oc_yyyy", "name": "朋友群"}
+  ],
+  "date_from": "2024-01-01",
+  "date_to": "2026-04-04"
+}

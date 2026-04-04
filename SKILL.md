@@ -43,6 +43,7 @@ allowed-tools: Read, Write, Edit, Bash
 | 解析 QQ 聊天记录导出 | `Bash` → `python ${CLAUDE_SKILL_DIR}/tools/qq_parser.py` |
 | 解析社交媒体内容 | `Bash` → `python ${CLAUDE_SKILL_DIR}/tools/social_parser.py` |
 | 分析照片元信息 | `Bash` → `python ${CLAUDE_SKILL_DIR}/tools/photo_analyzer.py` |
+| 拉取/解析飞书聊天记录 | `Bash` → `python ${CLAUDE_SKILL_DIR}/tools/lark_parser.py` |
 | 写入/更新 Skill 文件 | `Write` / `Edit` 工具 |
 | 版本管理 | `Bash` → `python ${CLAUDE_SKILL_DIR}/tools/version_manager.py` |
 | 列出已有 Skill | `Bash` → `python ${CLAUDE_SKILL_DIR}/tools/skill_writer.py --action list` |
@@ -92,6 +93,10 @@ allowed-tools: Read, Write, Edit, Bash
   [E] 直接粘贴/口述
       把你对自己的认知告诉我
       比如：你的口头禅、做决定的方式、生气时的反应
+
+  [F] 飞书聊天记录（需已安装 lark CLI 并完成 lark auth login）
+      复制 lark-import.example.json 为 lark-import.json，填入你的 open_id 和群聊 chat_id
+      工具会自动批量拉取消息并分析「我」说的话
 
 可以混用，也可以跳过（仅凭手动信息生成）。
 ```
@@ -171,6 +176,32 @@ python ${CLAUDE_SKILL_DIR}/tools/photo_analyzer.py \
 💭 你深夜alone的时候在想什么？
 🌱 你觉得自己这几年最大的变化是什么？
 ```
+
+---
+
+#### 方式 F：飞书聊天记录
+
+1. 确认用户已完成 `lark auth login`
+2. 引导用户复制并填写配置文件：
+   ```bash
+   cp lark-import.example.json lark-import.json
+   # 填入 target_open_id（你的飞书 open_id）和 chats 列表
+   ```
+3. 拉取消息：
+   ```bash
+   python ${CLAUDE_SKILL_DIR}/tools/lark_parser.py \
+     --action fetch \
+     --config {config_path} \
+     --cache-dir /tmp/lark_{slug}
+   ```
+4. 解析分析：
+   ```bash
+   python ${CLAUDE_SKILL_DIR}/tools/lark_parser.py \
+     --action parse \
+     --config {config_path} \
+     --cache-dir /tmp/lark_{slug} \
+     --output /tmp/lark_out.txt
+   ```
 
 ---
 
