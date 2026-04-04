@@ -182,24 +182,26 @@ python ${CLAUDE_SKILL_DIR}/tools/photo_analyzer.py \
 #### 方式 F：飞书聊天记录
 
 1. 确认用户已完成 `lark auth login`
-2. 引导用户复制并填写配置文件：
-   ```bash
-   cp lark-import.example.json lark-import.json
-   # 填入 target_open_id（你的飞书 open_id）和 chats 列表
-   ```
-3. 拉取消息：
+2. 询问用户是否已有本地缓存（已跑过 fetch）：
+   - **有缓存**：直接跳到第 4 步，提供缓存目录路径即可
+   - **没有缓存**：引导用户复制并填写配置文件：
+     ```bash
+     cp lark-import.example.json lark-import.json
+     # 填入 target_open_id（你的飞书 open_id）和 chats 列表
+     ```
+3. 拉取消息（支持断点续传，中断后重跑会自动续传）：
    ```bash
    python ${CLAUDE_SKILL_DIR}/tools/lark_parser.py \
      --action fetch \
      --config {config_path} \
-     --cache-dir /tmp/lark_{slug}
+     --cache-dir {cache_dir}
    ```
 4. 解析分析：
    ```bash
    python ${CLAUDE_SKILL_DIR}/tools/lark_parser.py \
      --action parse \
      --config {config_path} \
-     --cache-dir /tmp/lark_{slug} \
+     --cache-dir {cache_dir} \
      --output /tmp/lark_out.txt
    ```
 
