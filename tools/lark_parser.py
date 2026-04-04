@@ -27,7 +27,7 @@ def load_config(config_path: str) -> dict:
         return json.load(f)
 
 
-def fetch(config: dict, cache_dir: str):
+def fetch(config: dict, cache_dir: str, chat_ids: list = None):
     """调用 lark CLI 拉取每个群聊的消息，支持断点续传和去重"""
     os.makedirs(cache_dir, exist_ok=True)
     date_from = config.get('date_from', '')
@@ -36,7 +36,11 @@ def fetch(config: dict, cache_dir: str):
     import platform
     cli = 'lark-cli.cmd' if platform.system() == 'Windows' else 'lark-cli'
 
-    for chat in config['chats']:
+    chats = config['chats']
+    if chat_ids:
+        chats = [c for c in chats if c['id'] in chat_ids]
+
+    for chat in chats:
         chat_id = chat['id']
         name = chat.get('name', chat_id)
         out_path = os.path.join(cache_dir, f"{chat_id}.json")
@@ -195,13 +199,14 @@ def main():
     parser.add_argument('--action', required=True, choices=['fetch', 'parse'])
     parser.add_argument('--config', required=True, help='配置文件路径 (lark-import.json)')
     parser.add_argument('--cache-dir', required=True, help='消息缓存目录')
+    parser.add_argument('--chat-ids', nargs='+', help='只拉取指定 chat_id（可多个，空格分隔）')
     parser.add_argument('--output', help='分析结果输出路径（parse 时必填）')
     args = parser.parse_args()
 
     config = load_config(args.config)
 
     if args.action == 'fetch':
-        fetch(config, args.cache_dir)
+        fetch(config, args.cache_dir, args.chat_ids)
     else:
         if not args.output:
             print("错误：parse 模式需要 --output 参数", file=sys.stderr)
