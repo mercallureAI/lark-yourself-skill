@@ -28,30 +28,43 @@ def load_config(config_path: str) -> dict:
 
 
 def fetch(config: dict, cache_dir: str):
-    """调用 lark CLI 拉取每个群聊的消息，保存为 JSON 文件"""
+    """调用 lark CLI 拉取每个群聊的消息，支持断点续传和去重"""
     os.makedirs(cache_dir, exist_ok=True)
     date_from = config.get('date_from', '')
     date_to = config.get('date_to', '')
+
+    import platform
+    cli = 'lark-cli.cmd' if platform.system() == 'Windows' else 'lark-cli'
 
     for chat in config['chats']:
         chat_id = chat['id']
         name = chat.get('name', chat_id)
         out_path = os.path.join(cache_dir, f"{chat_id}.json")
+        ckpt_path = os.path.join(cache_dir, f"{chat_id}.ckpt")
 
-        # Windows 上 npm 安装的 CLI 需用 .cmd 后缀；Unix 直接用 lark-cli
-        import platform
-        cli = 'lark-cli.cmd' if platform.system() == 'Windows' else 'lark-cli'
+        # 断点续传：加载已有缓存和 checkpoint
+        all_messages = []
+        seen_ids: set = set()
+        page_token = None
+
+        if os.path.exists(ckpt_path) and os.path.exists(out_path):
+            with open(out_path, 'r', encoding='utf-8') as f:
+                cached = json.load(f)
+            all_messages = cached.get('messages', [])
+            seen_ids = {m.get('message_id') for m in all_messages if m.get('message_id')}
+            with open(ckpt_path, 'r', encoding='utf-8') as f:
+                page_token = json.load(f).get('page_token')
+            print(f"续传 {name}，已有 {len(all_messages)} 条，继续拉取...", flush=True)
+        else:
+            print(f"拉取 {name} ({chat_id})...", flush=True)
+
         cmd = [cli, 'im', '+chat-messages-list', '--chat-id', chat_id, '--page-size', '50']
         if date_from:
             cmd += ['--start', date_from]
         if date_to:
             cmd += ['--end', date_to]
 
-        print(f"拉取 {name} ({chat_id})...", flush=True)
         try:
-            # lark-cli 不支持 --limit 0，需分页拉取全量
-            all_messages = []
-            page_token = None
             while True:
                 page_cmd = cmd[:]
                 if page_token:
@@ -61,16 +74,33 @@ def fetch(config: dict, cache_dir: str):
                     print(f"  警告：{name} 拉取失败 — {result.stderr.strip()}", file=sys.stderr)
                     break
                 data = json.loads(result.stdout)
-                inner = data.get('data', data)  # lark-cli 把结果包在 data 字段里
+                inner = data.get('data', data)
                 items = inner.get('messages', inner.get('items', []))
-                all_messages.extend(items)
+
+                # 去重
+                new_items = [m for m in items if m.get('message_id') not in seen_ids]
+                for m in new_items:
+                    seen_ids.add(m.get('message_id'))
+                all_messages.extend(new_items)
+
                 page_token = inner.get('page_token')
-                if not page_token or not inner.get('has_more', False):
+                has_more = bool(page_token) and inner.get('has_more', False)
+
+                # 每页写缓存，防止中断丢数据
+                with open(out_path, 'w', encoding='utf-8') as f:
+                    json.dump({'messages': all_messages, 'count': len(all_messages)}, f, ensure_ascii=False)
+                print(f"  已拉取 {len(all_messages)} 条...", end='\r', flush=True)
+
+                if not has_more:
+                    if os.path.exists(ckpt_path):
+                        os.remove(ckpt_path)
                     break
-            out_data = {'messages': all_messages, 'count': len(all_messages)}
-            with open(out_path, 'w', encoding='utf-8') as f:
-                json.dump(out_data, f, ensure_ascii=False)
-            print(f"  共 {len(all_messages)} 条，已缓存到 {out_path}")
+
+                # 保存 checkpoint 供下次续传
+                with open(ckpt_path, 'w', encoding='utf-8') as f:
+                    json.dump({'page_token': page_token}, f)
+
+            print(f"\n  共 {len(all_messages)} 条，已缓存到 {out_path}")
         except FileNotFoundError:
             print("错误：找不到 lark-cli 命令，请确认已安装并在 PATH 中", file=sys.stderr)
             sys.exit(1)

@@ -47,6 +47,7 @@ lark-import.json
 
 # 飞书消息缓存（含聊天内容，不上传）
 lark_cache/
+*.ckpt
 
 # 临时文件
 *.log
