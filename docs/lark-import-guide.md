@@ -91,13 +91,13 @@ cp lark-import.example.json lark-import.json
 python tools/lark_parser.py \
   --action fetch \
   --config lark-import.json \
-  --cache-dir /tmp/lark_cache
+  --cache-dir ./lark_cache
 ```
 
 输出示例：
 ```
-拉取 工作群 (oc_xxxxxxxx)... 共 2816 条，已缓存到 /tmp/lark_cache/oc_xxxxxxxx.json
-拉取 朋友群 (oc_yyyyyyyy)... 共 543 条，已缓存到 /tmp/lark_cache/oc_yyyyyyyy.json
+拉取 工作群 (oc_xxxxxxxx)... 共 2816 条，已缓存到 lark_cache/oc_xxxxxxxx.json
+拉取 朋友群 (oc_yyyyyyyy)... 共 543 条，已缓存到 lark_cache/oc_yyyyyyyy.json
 ```
 
 消息会分页全量拉取并缓存到本地，断网重跑会覆盖缓存。
@@ -110,8 +110,8 @@ python tools/lark_parser.py \
 python tools/lark_parser.py \
   --action parse \
   --config lark-import.json \
-  --cache-dir /tmp/lark_cache \
-  --output /tmp/lark_analysis.txt
+  --cache-dir ./lark_cache \
+  --output ./lark_cache/analysis.txt
 ```
 
 分析结果包含：

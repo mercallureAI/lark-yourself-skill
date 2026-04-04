@@ -45,6 +45,9 @@ wheels/
 # 飞书导入配置（含个人 open_id，不上传）
 lark-import.json
 
+# 飞书消息缓存（含聊天内容，不上传）
+lark_cache/
+
 # 临时文件
 *.log
 /tmp/

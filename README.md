@@ -109,11 +109,11 @@ lark-cli im +chat-search --member-ids "ou_xxxxxxxx" --page-size 20
 **第五步：拉取并分析消息**
 
 ```bash
-# 拉取消息到本地缓存
-python tools/lark_parser.py --action fetch --config lark-import.json --cache-dir /tmp/lark_cache
+# 拉取消息到本地缓存（lark_cache/ 已加入 .gitignore）
+python tools/lark_parser.py --action fetch --config lark-import.json --cache-dir ./lark_cache
 
 # 分析"我"的消息特征
-python tools/lark_parser.py --action parse --config lark-import.json --cache-dir /tmp/lark_cache --output /tmp/lark_analysis.txt
+python tools/lark_parser.py --action parse --config lark-import.json --cache-dir ./lark_cache --output ./lark_cache/analysis.txt
 ```
 
 **第六步：在 `/create-yourself` 中使用**
