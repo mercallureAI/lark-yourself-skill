@@ -65,6 +65,63 @@ pip install -r requirements.txt
 
 完成后用 `/{slug}` 调用该自我 Skill，开始对话。
 
+### 使用飞书聊天记录
+
+> 需要先安装 [lark-cli](https://www.npmjs.com/package/@larksuiteoapi/lark-cli)
+
+**第一步：安装并授权**
+
+```bash
+npm install -g @larksuiteoapi/lark-cli
+lark-cli auth login   # 浏览器完成 OAuth 授权
+```
+
+**第二步：获取你的 open_id**
+
+```bash
+lark-cli auth status
+# 输出中的 userOpenId 字段，格式为 ou_xxxxxxxx
+```
+
+**第三步：找到要导入的群聊 ID**
+
+```bash
+lark-cli im +chat-search --member-ids "ou_xxxxxxxx" --page-size 20
+# 记录目标群聊的 chat_id，格式为 oc_xxxxxxxx
+```
+
+**第四步：创建配置文件**
+
+在项目根目录创建 `lark-import.json`（已加入 .gitignore，不会上传）：
+
+```json
+{
+  "target_open_id": "ou_xxxxxxxx",
+  "chats": [
+    {"id": "oc_xxxxxxxx", "name": "工作群"},
+    {"id": "oc_yyyyyyyy", "name": "朋友群"}
+  ],
+  "date_from": "2024-01-01",
+  "date_to": "2026-04-05"
+}
+```
+
+**第五步：拉取并分析消息**
+
+```bash
+# 拉取消息到本地缓存
+python tools/lark_parser.py --action fetch --config lark-import.json --cache-dir /tmp/lark_cache
+
+# 分析"我"的消息特征
+python tools/lark_parser.py --action parse --config lark-import.json --cache-dir /tmp/lark_cache --output /tmp/lark_analysis.txt
+```
+
+**第六步：在 `/create-yourself` 中使用**
+
+运行 `/create-yourself`，在数据来源步骤选择 **[F] 飞书聊天记录**，按提示提供配置文件路径和缓存目录即可。
+
+> 详细说明见 [docs/lark-import-guide.md](docs/lark-import-guide.md)
+
 ### 管理命令
 
 | 命令 | 说明 |
