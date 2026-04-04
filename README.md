@@ -135,6 +135,7 @@ pip install -r requirements.txt
 | 社交媒体 / 日记 | 截图 / Markdown / TXT | 提取价值观和表达风格 |
 | 照片 | JPEG/PNG（含 EXIF） | 提取时间线和地点 |
 | 口述/粘贴 | 纯文本 | 你的自我认知 |
+| 飞书聊天记录 | lark-cli 实时拉取 | 需安装 lark-cli，[查看指南](docs/lark-import-guide.md) |
 
 ### 生成的 Skill 结构
 
