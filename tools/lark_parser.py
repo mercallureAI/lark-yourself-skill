@@ -46,19 +46,33 @@ def fetch(config: dict, cache_dir: str, chat_ids: list = None):
         out_path = os.path.join(cache_dir, f"{chat_id}.json")
         ckpt_path = os.path.join(cache_dir, f"{chat_id}.ckpt")
 
+        # 已完成（有缓存无 checkpoint）→ 跳过
+        if os.path.exists(out_path) and not os.path.exists(ckpt_path):
+            try:
+                with open(out_path, 'r', encoding='utf-8') as f:
+                    cached = json.load(f)
+                print(f"跳过 {name}，已有 {cached.get('count', 0)} 条缓存", flush=True)
+                continue
+            except (json.JSONDecodeError, ValueError):
+                print(f"缓存文件损坏，重新拉取 {name}...", flush=True)
+
         # 断点续传：加载已有缓存和 checkpoint
         all_messages = []
         seen_ids: set = set()
         page_token = None
 
         if os.path.exists(ckpt_path) and os.path.exists(out_path):
-            with open(out_path, 'r', encoding='utf-8') as f:
-                cached = json.load(f)
-            all_messages = cached.get('messages', [])
-            seen_ids = {m.get('message_id') for m in all_messages if m.get('message_id')}
-            with open(ckpt_path, 'r', encoding='utf-8') as f:
-                page_token = json.load(f).get('page_token')
-            print(f"续传 {name}，已有 {len(all_messages)} 条，继续拉取...", flush=True)
+            try:
+                with open(out_path, 'r', encoding='utf-8') as f:
+                    cached = json.load(f)
+                all_messages = cached.get('messages', [])
+                seen_ids = {m.get('message_id') for m in all_messages if m.get('message_id')}
+                with open(ckpt_path, 'r', encoding='utf-8') as f:
+                    page_token = json.load(f).get('page_token')
+                print(f"续传 {name}，已有 {len(all_messages)} 条，继续拉取...", flush=True)
+            except (json.JSONDecodeError, ValueError):
+                print(f"缓存损坏，重新拉取 {name}...", flush=True)
+                all_messages, seen_ids, page_token = [], set(), None
         else:
             print(f"拉取 {name} ({chat_id})...", flush=True)
 
